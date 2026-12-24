@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weihnachtsquiz</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: Arial, sans-serif;
+  color: white;
+  text-align: center;
+  background: linear-gradient(#164b43, #071f1b);
+  overflow-x: hidden;
+}
+
+.schnee {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.6;
+  background-image:
+    radial-gradient(white 2px, transparent 3px),
+    radial-gradient(white 1px, transparent 2px);
+  background-size: 110px 130px, 75px 90px;
+  animation: schneefall 12s linear infinite;
+}
+
+@keyframes schneefall {
+  from { background-position: 0 0; }
+  to { background-position: 0 600px; }
+}
+
+.container {
+  position: relative;
+  max-width: 750px;
+  margin: 20px auto;
+  padding: 15px;
+}
+
+.deko {
+  display: flex;
+  justify-content: space-around;
+  font-size: 95px;
+  margin-bottom: 10px;
+}
+
+.karte {
+  background: #fffdf4;
+  color: #183e32;
+  border: 6px solid #e4ba64;
+  border-radius: 25px;
+  padding: 30px;
+  box-shadow: 0 15px 35px #0008;
+}
+
+h1 {
+  color: #a62d32;
+  font-size: 34px;
+}
+
+h2 {
+  font-size: 25px;
+  line-height: 1.4;
+}
+
+.fortschritt {
+  color: #a62d32;
+
+font-weight: bold;
+  margin: 25px 0;
+}
+
+.antworten {
+  display: grid;
+  gap: 12px;
+  margin: 25px 0;
+}
+
+button {
+  padding: 16px;
+  border: 2px solid #b9d1c3;
+  border-radius: 12px;
+  background: #eff7ef;
+  color: #183e32;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: #ffe9d8;
+  border-color: #a62d32;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+.richtig {
+  background: #c9edce !important;
+  border-color: green !important;
+}
+
+.falsch {
+  background: #ffd8d8 !important;
+  border-color: #b52d35 !important;
+}
+
+.weiter {
+  background: #a62d32;
+  color: white;
+  border-color: #a62d32;
+  margin-top: 15px;
+}
+
+.versteckt {
+  display: none;
+}
+
+#feedback {
+  min-height: 45px;
+  font-weight: bold;
+  line-height: 1.5;
+}
+
+.weihnachtsmann {
+  font-size: 120px;
+  display: block;
+  animation: wackeln 1.2s infinite alternate;
+}
+
+@keyframes wackeln {
+  from { transform: rotate(-6deg); }
+  to { transform: rotate(6deg) scale(1.07); }
+}
+
+.punkte {
+  color: #a62d32;
+  font-size: 32px;
+  font-weight: bold;
+  margin: 20px 0;
+}
+
+@media (max-width: 500px) {
+  .karte { padding: 18px; }
+  .deko { font-size: 70px; }
+  h1 { font-size: 27px; }
+  h2 { font-size: 21px; }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="schnee"></div>
+
+<div class="container">
+
+  <div class="deko">
+    <span>🎅</span>
+    <span>🎄</span>
+  </div>
+
+  <div class="karte">
+
+    <div id="quiz">
+
+      <h1>🎄 Weihnachtsquiz 🎄</h1>
+
+      <p>12 knifflige Fragen rund um Weihnachten</p>
+
+      <div class="fortschritt" id="fortschritt"></div>
+
+      <h2 id="frage"></h2>
+
+      <div class="antworten" id="antworten"></div>
+
+      <div id="feedback" aria-live="polite"></div>
+
+      <button
+        class="weiter versteckt"
+        id="weiter"
+        onclick="naechsteFrage()">
+        Nächste Frage ❯
+      </button>
+
+    </div>
+
+    <div id="ergebnis" class="versteckt">
+
+      <h1>Vielen Dank für deine Teilnahme!</h1>
+
+      <span class="weihnachtsmann">🎅😁</span>
+
+      <h2>Dein erreichter Punktestand:</h2>
+
+      <div class="punkte" id="punktestand"></div>
+
+      <p id="glueckwunsch"></p>
+
+      <button class="weiter" onclick="neustart()">
+        Noch einmal spielen 🎄
+      </button>
+
+    </div>
+
+  </div>
+
+  <p>❄ Frohe Weihnachten! ❄</p>
+
+</div>
+
+<script>
+
+const fragen = [
+
+{
+frage: "Wer schrieb den Text des Weihnachtsliedes „Morgen, Kinder, wird's was geben“?",
+antworten: [
+"Theodor Storm",
+"Karl Friedrich Splittegarb",
+"Hoffmann von Fallersleben"
+],
+richtig: 1,
+erklaerung: "Der Text stammt von Karl Friedrich Splittegarb."
+},
+
+{
+frage: "Was bezeichnet man beim Christstollen als „Stollenstriezel“?",
+antworten: [
+"Eine historische Bezeichnung für den Stollen",
+"Eine besondere Rosinensorte",
+"Eine Zuckerglasur"
+],
+richtig: 0,
+erklaerung: "Striezel ist eine traditionelle Bezeichnung für längliches Hefegebäck."
+},
+
+{
+frage: "In welcher Stadt wurde der erste Adventskranz von Johann Hinrich Wichern verwendet?",
+antworten: [
+"Lübeck",
+"Hamburg",
+"Leipzig"
+],
+richtig: 1,
+erklaerung: "1839 verwendete Wichern im Rauhen Haus in Hamburg einen Adventskranz."
+},
+
+{
+frage: "Welche Zutat gehört traditionell NICHT in Marzipanrohmasse?",
+antworten: [
+"Mandeln",
+"Zucker",
+"Haselnüsse"
+],
+richtig: 2,
+erklaerung: "Marzipanrohmasse besteht hauptsächlich aus Mandeln und Zucker."
+},
+
+{
+frage: "Was bedeutet das Wort „Advent“ ursprünglich?",
+antworten: [
+"Ankunft",
+"Besinnung",
+"Lichtzeit"
+],
+richtig: 0,
+erklaerung: "Advent stammt vom lateinischen Wort adventus und bedeutet Ankunft."
+},
+
+{
+frage: "Welcher deutsche Dichter verfasste das Gedicht „Knecht Ruprecht“?",
+antworten: [
+"Heinrich Heine",
+"Theodor Storm",
+"Joseph von Eichendorff"
+],
+richtig: 1,
+erklaerung: "Das bekannte Gedicht stammt von Theodor Storm."
+},
+
+{
+frage: "Wie viele Kerzen hatte Wicherns ursprünglicher Adventskranz im Jahr 1839?",
+antworten: [
+"Vier",
+"Zwölf",
+"23"
+],
+richtig: 2,
+erklaerung: "Der ursprüngliche Adventskranz hatte 19 kleine und vier große Kerzen."
+},
+
+{
+frage: "Welcher Ort ist besonders für traditionelle Räuchermännchen und Schwibbögen bekannt?",
+antworten: [
+"Seiffen",
+"Bamberg",
+"Wismar"
+],
+richtig: 0,
+erklaerung: "Seiffen im Erzgebirge ist für seine traditionelle Holzkunst bekannt."
+},
+
+{
+frage: "Was ist eine Weihnachtspyramide im erzgebirgischen Weihnachtsschmuck?",
+antworten: [
+"Ein durch Kerzenwärme betriebenes Drehgestell",
+"Ein pyramidenförmiger Lebkuchen",
+"Ein dreieckiger Adventskalender"
+],
+richtig: 0,
+erklaerung: "Die aufsteigende Wärme der Kerzen setzt über ein Flügelrad die Figuren in Bewegung."
+},
+
+{
+frage: "Wer schrieb den Text des Liedes „Am Weihnachtsbaum die Lichter brennen“?",
+antworten: [
+"Hermann Kletke",
+"Wilhelm Müller",
+"Friedrich Rückert"
+],
+richtig: 0,
+erklaerung: "Der Text stammt von Hermann Kletke."
+},
+
+{
+frage: "Was ist eine Oblate bei der Herstellung von Lebkuchen?",
+antworten: [
+"Eine dünne Backunterlage",
+"Eine kandierte Frucht",
+"Eine Gewürzmischung"
+],
+richtig: 0,
+erklaerung: "Oblaten sind dünne Backunterlagen, auf denen bestimmte Lebkuchen gebacken werden."
+},
+
+{
+frage: "In welchem Jahr wurde „Stille Nacht, heilige Nacht“ erstmals aufgeführt?",
+antworten: [
+"1806",
+"1818",
+"1848"
+],
+richtig: 1,
+erklaerung: "Das Lied wurde 1818 in Oberndorf bei Salzburg erstmals gesungen."
+}
+
+];
+let aktuelleFrage = 0;
+let punkte = 0;
+let beantwortet = false;
+
+function frageAnzeigen() {
+
+  beantwortet = false;
+
+  const frage = fragen[aktuelleFrage];
+
+  document.getElementById("fortschritt").textContent =
+    "Frage " + (aktuelleFrage + 1) +
+    " von " + fragen.length +
+    " | " + punkte + " Punkte";
+
+  document.getElementById("frage").textContent =
+    frage.frage;
+
+  document.getElementById("feedback").textContent = "";
+
+  document.getElementById("weiter").classList.add("versteckt");
+
+  const bereich = document.getElementById("antworten");
+
+  bereich.innerHTML = "";
+
+  frage.antworten.forEach(function(antwort, index) {
+
+    const button = document.createElement("button");
+
+    button.textContent =
+      String.fromCharCode(65 + index) + ". " + antwort;
+
+    button.onclick = function() {
+      antwortPruefen(index);
+    };
+
+    bereich.appendChild(button);
+
+  });
+
+}
+
+function antwortPruefen(auswahl) {
+
+  if (beantwortet) return;
+
+  beantwortet = true;
+
+  const frage = fragen[aktuelleFrage];
+
+  const buttons =
+    document.getElementById("antworten").children;
+
+  if (auswahl === frage.richtig) {
+    punkte++;
+  }
+
+  for (let i = 0; i < buttons.length; i++) {
+
+    buttons[i].disabled = true;
+
+    if (i === frage.richtig) {
+      buttons[i].classList.add("richtig");
+    }
+
+    if (i === auswahl && auswahl !== frage.richtig) {
+      buttons[i].classList.add("falsch");
+    }
+
+  }
+
+  const rueckmeldung =
+    auswahl === frage.richtig
+      ? "✅ Richtig! "
+      : "❌ Leider falsch. ";
+
+  document.getElementById("feedback").textContent =
+    rueckmeldung + frage.erklaerung;
+
+  const weiter = document.getElementById("weiter");
+
+  weiter.textContent =
+    aktuelleFrage === fragen.length - 1
+      ? "Ergebnis ansehen 🎁"
+      : "Nächste Frage ❯";
+
+  weiter.classList.remove("versteckt");
+
+}
+
+function naechsteFrage() {
+
+  aktuelleFrage++;
+
+  if (aktuelleFrage < fragen.length) {
+
+    frageAnzeigen();
+
+  } else {
+
+    ergebnisAnzeigen();
+
+  }
+
+}
+
+function ergebnisAnzeigen() {
+
+  document.getElementById("quiz").classList.add("versteckt");
+
+  document.getElementById("ergebnis").classList.remove("versteckt");
+
+  document.getElementById("punktestand").textContent =
+    punkte + " von " + fragen.length + " Punkten";
+
+  let text = "";
+
+  if (punkte >= 10) {
+
+    text = "Großartig! Du bist ein echter Weihnachtsprofi! 🎉";
+
+  } else if (punkte >= 6) {
+
+    text = "Gut gemacht! Du kennst dich mit Weihnachten aus! ⭐";
+
+  } else {
+
+    text = "Danke fürs Mitmachen und frohe Weihnachten! 🎄";
+
+  }
+
+  document.getElementById("glueckwunsch").textContent = text;
+
+  window.scrollTo(0, 0);
+
+}
+
+function neustart() {
+
+  aktuelleFrage = 0;
+  punkte = 0;
+
+  document.getElementById("ergebnis").classList.add("versteckt");
+
+  document.getElementById("quiz").classList.remove("versteckt");
+
+  frageAnzeigen();
+
+}
+
+frageAnzeigen();
+
+</script>
+
+</body>
+</html>
